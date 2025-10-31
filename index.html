@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LOVE ZZY</title>
+  <style>
+    html,body{height:100%;margin:0;padding:0;overflow:hidden;}
+    body{
+      background:#ffeef4;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      position:relative;
+    }
+
+    .float-word, .float-img{
+      position:absolute;
+      pointer-events:none;
+      user-select:none;
+      will-change:transform,opacity;
+      transform-origin:center;
+    }
+
+    .float-word{
+      white-space:nowrap;
+      font-weight:700;
+      border:2px solid rgba(255,255,255,0.8);
+      border-radius:10px;
+      padding:4px 8px;
+      background:rgba(255,255,255,0.3);
+      box-shadow:0 2px 8px rgba(0,0,0,0.1);
+      text-shadow:0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    /* ✅ 保持原始比例 */
+    .float-img{
+      max-width: clamp(40px, 8vw, 80px);
+      height: auto;
+      opacity: 1;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+
+    @keyframes floatMove {
+      0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1;}
+      50%{transform:translate(40px,-160px) rotate(15deg) scale(1.1);}
+      100%{transform:translate(-40px,-280px) rotate(-15deg) scale(0.9);opacity:0;}
+    }
+
+    .hint{
+      position:fixed;left:50%;top:12px;transform:translateX(-50%);
+      font-size:clamp(12px,2vw,16px);
+      color:#444;
+      background:rgba(255,255,255,0.6);
+      padding:6px 10px;border-radius:999px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.06);
+      backdrop-filter:blur(4px);
+    }
+
+    .controls{
+      position:fixed;right:12px;bottom:12px;
+      display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    }
+    .btn{
+      background:rgba(255,255,255,0.8);
+      border:0;padding:8px 10px;border-radius:10px;
+      cursor:pointer;font-weight:600;
+      box-shadow:0 6px 16px rgba(0,0,0,0.06);
+      font-size:clamp(12px,2vw,15px);
+    }
+    .btn:active{transform:translateY(1px)}
+  </style>
+</head>
+<body>
+  <div class="hint">♡甄子怡</div>
+  <div class="controls">
+    <button id="btnToggle" class="btn">暂停</button>
+    <button id="btnClear" class="btn">清屏</button>
+  </div>
+
+  <script>
+  (function(){
+    const NAMES=["小宝小宝小宝","想你想你想你","乖宝","♡甄甄~","宝宝顺遂无忧","小宝平安喜乐","阿培一直在","记得喝水","照顾好自己","吃饱饱","晚安小宝好好睡觉","爱你♡","抱抱☺~","♡"];
+    // ✅ 直接写死静态图片数组（放在 static 文件夹）
+    const IMAGES=["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg","7.jpg","8.jpg","9.jpg","10.jpg","11.jpg","12.jpg","13.jpg"];
+
+    const container=document.body;
+    let running=true;
+    const maxItems=80;
+    let elements=[];
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function randGradient(){
+      const h1=Math.floor(Math.random()*360);
+      const h2=(h1+Math.floor(Math.random()*90)+30)%360;
+      return `linear-gradient(${Math.floor(Math.random()*360)}deg, hsl(${h1} 80% 55%), hsl(${h2} 80% 60%))`;
+    }
+
+    function spawn(){
+      if(elements.length>=maxItems)return;
+      const isImage=Math.random()<0.35; // 35% 概率飘图
+      const el=document.createElement(isImage?'img':'span');
+
+      if(isImage){
+        el.className='float-img';
+        el.src="static/" + IMAGES[Math.floor(Math.random()*IMAGES.length)];
+      }else{
+        el.className='float-word';
+        el.textContent=NAMES[Math.floor(Math.random()*NAMES.length)];
+        const grad=randGradient();
+        el.style.backgroundImage=grad;
+        el.style.webkitBackgroundClip='text';
+        el.style.backgroundClip='text';
+        el.style.color='transparent';
+        el.style.fontSize=`clamp(${rand(16,22)}px, ${rand(2,5)}vw, ${rand(36,48)}px)`;
+      }
+
+      el.style.left=rand(-10,100)+'vw';
+      el.style.top=rand(0,100)+'vh';
+      const duration=rand(8,18);
+      const delay=rand(-3,0);
+      el.style.animation=`floatMove ${duration}s ease-in-out ${delay}s forwards`;
+
+      container.appendChild(el);
+      elements.push(el);
+
+      const removeAfter=(duration-delay)*1000+2000;
+      setTimeout(()=>{if(el.parentNode)el.remove();elements=elements.filter(w=>w!==el);},removeAfter);
+    }
+
+    let spawnInterval=null;
+    function startSpawning(){if(spawnInterval)return;spawnInterval=setInterval(()=>{for(let i=0;i<(Math.random()<0.5?1:2);i++)spawn();},400);}
+    function stopSpawning(){clearInterval(spawnInterval);spawnInterval=null;}
+
+    const btnToggle=document.getElementById('btnToggle');
+    const btnClear=document.getElementById('btnClear');
+    btnToggle.addEventListener('click',()=>{running=!running;if(running){startSpawning();btnToggle.textContent='暂停';}else{stopSpawning();btnToggle.textContent='继续';}});
+    btnClear.addEventListener('click',()=>{elements.forEach(w=>w.remove());elements=[];});
+
+    for(let i=0;i<15;i++)spawn();
+    startSpawning();
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpawning();}else if(running){startSpawning();}});
+    document.addEventListener('click',()=>{for(let i=0;i<6;i++)spawn();});
+  })();
+  </script>
+</body>
+</html>
